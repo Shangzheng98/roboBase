@@ -6,30 +6,32 @@
 #define SERIAL_PORT_SERIAL_PORT_H
 
 #include "message.h"
-#include <unistd.h>
+#include <cstddef>
+#include <mutex>
 #include <termios.h>
-#include <fcntl.h>
-#include <cstdlib>
-#include <cstdio>
 
-#include "../common.h"
 class serial_port {
 public:
-    serial_port();
-    serial_port(char* serial_name, int buadrate);
-    ~serial_port() = default;
-    //struct serial_gimbal_data pack_gimbal_data(const struct gimbal_msg &data);
-    void send_data(const struct serial_gimbal_data &data);
-    void restart_serial_port();
-    void recive_data(struct serial_recive_data &receiveData);
-    bool success_{};
-    int fd{};
-    int last_fd{};
-private:
-    int buadrate_{};
-    char* serial_name_{};
+    enum class ReadResult { frame, timeout, error };
 
+    serial_port() = default;
+    ~serial_port();
+    serial_port(const serial_port &) = delete;
+    serial_port &operator=(const serial_port &) = delete;
+
+    // Open before starting the workers. Only the owner closes the descriptor,
+    // after the reader and writers have joined.
+    bool open_port(const char *name, speed_t baudrate);
+    void send_data(const serial_gimbal_data &data);
+    // A single reader polls once per call. Only 'frame' carries valid data.
+    ReadResult receive_data(serial_recive_data &data);
+
+private:
+    int fd_ = -1;
+    std::mutex io_mutex_;
+    bool failed_ = false;
+    serial_recive_data pending_;
+    std::size_t used_ = 0;
 };
 
-
-#endif //SERIAL_PORT_SERIAL_PORT_H
+#endif // SERIAL_PORT_SERIAL_PORT_H

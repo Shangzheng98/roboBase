@@ -4,6 +4,9 @@
 
 
 #include "autoAim.h"
+#if DEBUG_DISPLAY
+#include <opencv2/highgui.hpp>
+#endif
 
 using namespace cv;
 using namespace std;
@@ -55,8 +58,6 @@ bool ArmorDetector::DetectArmor(cv::Mat &img, const cv::Rect &roi) {
     // PERF-2: 仅在需要可视化调试时才克隆整帧；DEBUG_DISPLAY=0 时省掉每帧全分辨率拷贝
 #if DEBUG_DISPLAY
     Mat debug_img = img.clone();
-#else
-    Mat debug_img;  // 不拷贝；所有 SHOW_* 宏为 0 时此 Mat 不会被使用
 #endif
 
     cvtColor(roi_image, gray, COLOR_BGR2GRAY);
@@ -101,10 +102,11 @@ bool ArmorDetector::DetectArmor(cv::Mat &img, const cv::Rect &roi) {
                 if (length > 20 && length < 4000) {
                     RotatedRect RRect = fitEllipse(contours_brightness[i]);
                     //RotatedRect RRect = minAreaRect(contours_brightness[i]);
+#if SHOW_LIGHT_CONTOURS
                     auto light_aspect_ratio =
                             std::max(RRect.size.width, RRect.size.height) /
                             std::min(RRect.size.width, RRect.size.height);
-                    //auto light_aspect_ratio = RRect.size.height / RRect.size.width;
+#endif
                     if (RRect.angle > 90.0f)
                         RRect.angle = RRect.angle - 180.0f;
 
@@ -112,7 +114,7 @@ bool ArmorDetector::DetectArmor(cv::Mat &img, const cv::Rect &roi) {
                     if (fabs(RRect.angle) < 30) {
 #if SHOW_LIGHT_CONTOURS
                         char temp[20];
-                        sprintf(temp, "%0.2f", light_aspect_ratio);
+                        snprintf(temp, sizeof(temp), "%0.2f", light_aspect_ratio);
                         putText(debug_img, temp, RRect.center + Point2f(0, -40) + offset_roi_point,
                                 FONT_HERSHEY_SIMPLEX, 0.5, Scalar(0, 255, 0), 1);
                         Point2f rect_point[4];
@@ -126,7 +128,7 @@ bool ArmorDetector::DetectArmor(cv::Mat &img, const cv::Rect &roi) {
 
 #if SHOW_LIGHT_CONTOURS
                         char temp1[20];
-                        sprintf(temp1, "%0.2f", RRect.angle);
+                        snprintf(temp1, sizeof(temp1), "%0.2f", RRect.angle);
                         putText(debug_img, temp1, RRect.center + Point2f(0, -10) + offset_roi_point,
                                 FONT_HERSHEY_SIMPLEX, 0.5, Scalar(0, 255, 0), 1);
 #endif
@@ -250,12 +252,11 @@ bool ArmorDetector::DetectArmor(cv::Mat &img, const cv::Rect &roi) {
 
 #if DEBUG_DISPLAY  // PERF-1: only render when debug visualization is enabled
     imshow("debug_img", debug_img);
-    waitKey(1);
 #endif
     return found_flag;
 }
 
-void ArmorDetector::armorTask(cv::Mat &color, OtherParam other_param, serial_port &sp) {  // BUG-4: void; PERF-3: ref
+void ArmorDetector::armorTask(cv::Mat &color, OtherParam other_param, serial_port &sp) {
     color_ = other_param.color;
     mode_ = other_param.mode;
     level_ = other_param.level;
@@ -272,7 +273,9 @@ void ArmorDetector::armorTask(cv::Mat &color, OtherParam other_param, serial_por
     OFFSET_YAW = (OFFSET_INT_YAW - 1800);
     OFFSET_PITCH = (OFFSET_INT_PITCH - 1800);
     if (DetectArmor(color, roi)) {
+#if DEBUG_DISPLAY
         printf("detected\n");
+#endif
         if (is_small_) {
             solvePnP(small_real_armor_points, final_armor_2Dpoints, cameraMatrix, distCoeffs, rvec, tvec, false,
                      SOLVEPNP_ITERATIVE);
@@ -282,7 +285,9 @@ void ArmorDetector::armorTask(cv::Mat &color, OtherParam other_param, serial_por
         }
 
         target_3d = cv::Point3f(tvec);
+#if DEBUG_DISPLAY
         printf("x:%f y:%f z:%f\n", target_3d.x, target_3d.y, target_3d.z);
+#endif
 
 
         int pitch = int((atan2(target_3d.y - 80, target_3d.z) + (float) (OFFSET_PITCH * CV_PI / 1800)) * 0.6 * 10000);

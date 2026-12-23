@@ -5,7 +5,7 @@
 #ifndef ROBOTBASE_ARMOR_H
 #define ROBOTBASE_ARMOR_H
 
-#include <opencv2/opencv.hpp>
+#include <opencv2/imgproc.hpp>
 
 class LED_bar {
 public:

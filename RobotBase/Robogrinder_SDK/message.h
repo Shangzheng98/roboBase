@@ -8,26 +8,26 @@
 #include <stdint.h>
 struct serial_gimbal_data
 {
-    uint8_t rawData[20];
+    uint8_t rawData[20]{};
     const int head = 0xaf;
     const int id = 1;
-    int size;
+    int size = 0;
 };
 
 struct serial_friction_data
 {
-    char rawData[20];
+    char rawData[20]{};
     int head = 0xaf;
     int id  = 2;
-    int size;
+    int size = 0;
 };
 
 struct serial_recive_data
 {
-    char rawData[10];
+    char rawData[10]{};
     int head = 0xaf;
     int id = 3;
-    int size = 10;  // BUG-6: initialize to match rawData array size
+    int size = sizeof(rawData);
 };
 
 struct gimbal_msg

@@ -5,7 +5,8 @@
 #include "BigbuffDetection.h"
 
 
-BigbufDetector::BigbufDetector(serial_port &sp) {
+BigbufDetector::BigbufDetector(serial_port &port, const Calibration &calibration)
+    : cameraMatrix(calibration.cameraMatrix), distCoeffs(calibration.distCoeffs), sp(port) {
     /// solvepnp Data
     x = -width / 2;
     y = height / 2;
@@ -23,13 +24,15 @@ BigbufDetector::BigbufDetector(serial_port &sp) {
     y = -height / 2;
     z = 0;
     this->real_armor_points.emplace_back(x, y, z);
-    this->sp = sp;
     this->frame_buffer.set_capacity(10);  // BUG-2: initialize buffer capacity
     // PERF: 预计算形态学核，避免 filte_image 每帧重新分配
     this->dilate_kernel_5_ = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(5, 5));
     this->erode_kernel_3_  = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
+#if ROBOBASE_GUI
+    cv::namedWindow("offset");
     cv::createTrackbar("offset_YAW", "offset", &this->OFFSET_YAW, 3600);
     cv::createTrackbar("offset_PITCH", "offset", &this->OFFSET_PITCH, 3600);
+#endif
 }
 
 
@@ -110,7 +113,7 @@ bool BigbufDetector::locate_target(cv::Mat &im) {
     cv::findContours(im, contours, hierarchy, cv::RETR_TREE, cv::CHAIN_APPROX_SIMPLE);
 
 
-    for (int ind = 0; ind < contours.size(); ind++) {
+    for (size_t ind = 0; ind < contours.size(); ind++) {
         if (contour_valid(contours[ind])) {
             cv::RotatedRect rect = cv::minAreaRect(contours[ind]);
             cv::Moments M = cv::moments(contours[ind]);
@@ -135,7 +138,7 @@ bool BigbufDetector::locate_target(cv::Mat &im) {
             cv::circle(im, a_vector, 1, cv::Scalar(255, 255, 255), 1);
 
             if (hierarchy[ind][2] == -1) {
-                std::cout << "None" << std::endl;
+                DISP("None");
                 return false;
             }
 
@@ -177,9 +180,8 @@ void BigbufDetector::feed_im(cv::Mat &input_image,OtherParam othter_param) {
 
     make_prediction();
 
-#if DEBUG
+#if ROBOBASE_GUI
     cv::imshow("bigbuff", this->image);
-    cv::waitKey(1);
 #endif
 }
 

@@ -5,19 +5,19 @@
 #ifndef ROBOTBASE_AUTOAIM_H
 #define ROBOTBASE_AUTOAIM_H
 
-#include <opencv2/opencv.hpp>
+#include <list>
+#include <opencv2/calib3d.hpp>
 #include <stdlib.h>
-#include <roboBase/RobotBase/Robogrinder_SDK/serial_port.h>
+#include "../../Robogrinder_SDK/serial_port.h"
 #include "../control.h"
 #include "armor.h"
-//#include "rapidjson/document.h"
-//#include "rapidjson/filereadstream.h"
 #include "../../common.h"
+#include "../../Calibration.h"
 
 class ArmorDetector {
 public:
-    ArmorDetector(){
-        printf(" armor detector initing!\n");
+    explicit ArmorDetector(const Calibration &calibration)
+        : cameraMatrix(calibration.cameraMatrix), distCoeffs(calibration.distCoeffs) {
         t_start_ = cv::getTickCount();
         float x, y, z, small_width = 140, small_height = 60, big_width =230, big_height = 60;
         x = -small_width / 2;
@@ -57,17 +57,10 @@ public:
     }
     ~ArmorDetector() = default;
 
-    void armorTask(cv::Mat &img, OtherParam other_param, serial_port &sp);  // BUG-4: void; PERF-3: ref
+    void armorTask(cv::Mat &img, OtherParam other_param, serial_port &sp);
 
     bool DetectArmor(cv::Mat &img, const cv::Rect& roi);
 
-    // QUAL-1: 允许从外部注入标定参数，替代硬编码值
-    void setCameraParams(const cv::Mat &cm, const cv::Mat &dc) {
-        cameraMatrix = cm.clone();
-        distCoeffs   = dc.clone();
-    }
-
-public:
     int color_th_ = 13;
     int gray_th_ = 24;
     int OFFSET_INT_YAW = 1800;
@@ -102,11 +95,8 @@ private:
     uint8_t mode_{};
     uint8_t level_;
     std::vector<cv::Point2f> final_armor_2Dpoints;
-    cv::Mat cameraMatrix= (cv::Mat_<double>(3, 3) << 1293.5303221625442802, 0.3651215140945823, 355.9091806402759630,
-    0.0000000000000000, 1293.9256252855957428, 259.1868664367483461,
-    0.0000000000000000, 0.0000000000000000, 1.0000000000000000);;
-    cv::Mat distCoeffs = (cv::Mat_<double>(1, 5)
-            << -0.2126367859619807, 0.2282910064864265, 0.0020583387355406, 0.0006136511397638, -0.7559987171745171);;
+    const cv::Mat cameraMatrix;
+    const cv::Mat distCoeffs;
 
 private:
     // 判断大小装甲板类型相关参数

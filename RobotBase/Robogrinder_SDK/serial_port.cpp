@@ -2,116 +2,98 @@
 // Created by jsz on 3/8/20.
 //
 
-#include <iostream>
 #include "serial_port.h"
 
-serial_port::serial_port() = default;
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
+#include <poll.h>
+#include <unistd.h>
 
-serial_port::serial_port(char *serial_name, int buadrate) {
-    serial_name_ = serial_name;
-    buadrate_ = buadrate;
-    success_ = false;
-    this->fd = open(serial_name_, O_RDWR | O_NOCTTY | O_SYNC);
-    this->last_fd = fd;
-    if (fd == -1) {
-        printf("the port wait to open %s .\n", this->serial_name_);
-        return;
-    } else if (fd != -1) {
-        fcntl(fd, F_SETFL, 0);
-        printf(" %s port is opened.\n open success", serial_name_);
-    }
-
-    struct termios port_settings;
-    cfsetispeed(&port_settings, buadrate_);
-    cfsetospeed(&port_settings, buadrate_);
-    port_settings.c_cflag = (port_settings.c_cflag & ~CSIZE) | CS8;
-    port_settings.c_iflag &= ~IGNBRK;
-    port_settings.c_lflag = 0;
-    port_settings.c_cc[VMIN] = 0;
-    port_settings.c_cc[VTIME] = 5;
-
-    port_settings.c_iflag &= ~(IXON | IXOFF | IXANY);
-    port_settings.c_cflag |= (CLOCAL | CREAD);
-
-    //enable reading
-    port_settings.c_cflag &= ~(PARENB | PARODD);
-    port_settings.c_cflag |= 0;
-    port_settings.c_cflag &= ~CSTOPB;
-    port_settings.c_cflag &= ~CRTSCTS;
-    port_settings.c_iflag = ICANON;
-    port_settings.c_cc[VMIN] = 10;           // read doesn't block
-    port_settings.c_cc[VTIME] = 5;
-
-    tcsetattr(fd, TCSANOW, &port_settings);
-
-}
-
-//struct serial_gimbal_data serial_port::pack_gimbal_data(const struct gimbal_msg &data) {
-//    struct serial_gimbal_data packed_data;
-//    packed_data.size = 6;
-//    packed_data.rawData[0] = packed_data.head;
-//    packed_data.rawData[1] = packed_data.id;
-//    packed_data.rawData[2] = data.pitch;
-//    packed_data.rawData[3] = data.pitch >> 8;
-//    packed_data.rawData[4] = data.yaw;
-//    packed_data.rawData[5] = data.yaw >> 8;
-//
-//    return packed_data;
-//}
-
-void serial_port::send_data(const struct serial_gimbal_data &data) {
-    int re = write(fd, data.rawData, data.size);
-    if (data.size != re) {
-        printf("!!! send data failure, attempting reconnect...\n");
-        restart_serial_port();
+serial_port::~serial_port() {
+    if (fd_ >= 0) {
+        ::close(fd_);
     }
 }
 
+bool serial_port::open_port(const char *name, speed_t baudrate) {
+    std::lock_guard<std::mutex> lock(io_mutex_);
+    if (fd_ >= 0 || !name) return false;
 
-void serial_port::restart_serial_port() {
-    if (fd != -1) {
-        close(fd);
-        fd = -1;
+    const int fd = ::open(name, O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return false;
+
+    termios settings{};
+    if (tcgetattr(fd, &settings) != 0) {
+        ::close(fd);
+        return false;
     }
-    fd = open(serial_name_, O_RDWR | O_NOCTTY | O_SYNC);
-    if (fd == -1) {
-        printf("!!! failed to reopen %s\n", serial_name_);
-        success_ = false;
-        return;
+
+    cfmakeraw(&settings);
+    settings.c_iflag &= ~static_cast<tcflag_t>(IXOFF | IXANY);
+    settings.c_cflag &= ~(CSTOPB | CRTSCTS);
+    settings.c_cflag |= CLOCAL | CREAD;
+    if (cfsetispeed(&settings, baudrate) != 0 ||
+        cfsetospeed(&settings, baudrate) != 0 ||
+        tcsetattr(fd, TCSANOW, &settings) != 0) {
+        ::close(fd);
+        return false;
     }
-    fcntl(fd, F_SETFL, 0);
 
-    struct termios port_settings;
-    cfsetispeed(&port_settings, buadrate_);
-    cfsetospeed(&port_settings, buadrate_);
-    port_settings.c_cflag = (port_settings.c_cflag & ~CSIZE) | CS8;
-    port_settings.c_iflag &= ~IGNBRK;
-    port_settings.c_lflag = 0;
-    port_settings.c_cc[VMIN] = 0;
-    port_settings.c_cc[VTIME] = 5;
-    port_settings.c_iflag &= ~(IXON | IXOFF | IXANY);
-    port_settings.c_cflag |= (CLOCAL | CREAD);
-    port_settings.c_cflag &= ~(PARENB | PARODD);
-    port_settings.c_cflag |= 0;
-    port_settings.c_cflag &= ~CSTOPB;
-    port_settings.c_cflag &= ~CRTSCTS;
-    port_settings.c_iflag = ICANON;
-    port_settings.c_cc[VMIN] = 10;
-    port_settings.c_cc[VTIME] = 5;
-    tcsetattr(fd, TCSANOW, &port_settings);
-
-    success_ = true;
-    printf("serial port %s reconnected\n", serial_name_);
+    fd_ = fd;
+    return true;
 }
 
-void serial_port::recive_data(struct serial_recive_data &receiveData) {
-    tcflush(fd, TCIFLUSH);
-    int re = read(fd, receiveData.rawData, receiveData.size);  // QUAL-5: removed dead buffer[10]
-    if (receiveData.size != re){
-        std::cout<< "!!! receive data failure !!!"<< std::endl;
+void serial_port::send_data(const serial_gimbal_data &data) {
+    std::lock_guard<std::mutex> lock(io_mutex_);
+    if (fd_ < 0 || failed_) return;
+    // Never retry a partial packet or replace the descriptor under the reader.
+    const auto size = static_cast<std::size_t>(data.size);
+    if (data.size <= 0 || size > sizeof(data.rawData) ||
+        ::write(fd_, data.rawData, size) != data.size) {
+        failed_ = true;
     }
-    // decode the data received //
-
 }
 
+serial_port::ReadResult serial_port::receive_data(serial_recive_data &data) {
+    data = {};
+    std::unique_lock<std::mutex> lock(io_mutex_);
+    if (fd_ < 0 || failed_) return ReadResult::error;
 
+    pollfd input{fd_, POLLIN, 0};
+    lock.unlock();
+    const int ready = ::poll(&input, 1, 100);
+    const int poll_error = errno;
+    lock.lock();
+    if (failed_) return ReadResult::error;
+    if (ready == 0) {
+        used_ = 0;  // Discard a truncated packet after a full idle interval.
+        return ReadResult::timeout;
+    }
+    if (ready < 0 && poll_error == EINTR) return ReadResult::timeout;
+    if (ready < 0 || (input.revents & (POLLERR | POLLHUP | POLLNVAL))) {
+        failed_ = true;
+        return ReadResult::error;
+    }
+
+    auto *bytes = pending_.rawData;
+    const auto n = ::read(fd_, bytes + used_, sizeof(pending_.rawData) - used_);
+    if (n < 0 && (errno == EAGAIN || errno == EINTR)) return ReadResult::timeout;
+    if (n <= 0) {
+        failed_ = true;
+        return ReadResult::error;
+    }
+    used_ += static_cast<std::size_t>(n);
+
+    // Keep a split header for the next read. Never flush a queued second packet.
+    while (used_ && (static_cast<uint8_t>(bytes[0]) != pending_.head ||
+                     (used_ >= 2 && static_cast<uint8_t>(bytes[1]) != pending_.id))) {
+        --used_;
+        std::memmove(bytes, bytes + 1, used_);
+    }
+    if (used_ != sizeof(pending_.rawData)) return ReadResult::timeout;
+
+    data = pending_;
+    used_ = 0;
+    return ReadResult::frame;
+}
