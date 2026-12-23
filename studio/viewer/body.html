@@ -1,0 +1,100 @@
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
+ <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20z"/></symbol>
+ <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14"/></symbol>
+ <symbol id="stepIcon" viewBox="0 0 24 24"><path d="M6 5l10 7-10 7zM19 5v14"/></symbol>
+ <symbol id="nextIcon" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></symbol>
+ <symbol id="repeatIcon" viewBox="0 0 24 24"><path d="M4 11V9a4 4 0 0 1 4-4h12l-3-3m3 3-3 3M20 13v2a4 4 0 0 1-4 4H4l3 3m-3-3 3-3"/></symbol>
+ <symbol id="exportIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="helpIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.2 2.2c-1.4 1-1.6 1.2-1.6 2.3M12 17h.01"/></symbol>
+ <symbol id="splitIcon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+ <symbol id="layersIcon" viewBox="0 0 24 24"><path d="M2 9l10-6 10 6-10 6zM2 14l10 6 10-6"/></symbol>
+ <symbol id="closeIcon" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+ <symbol id="cropIcon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+</svg>
+<header><div class="container flex">
+ <svg class="brand" viewBox="0 0 40 34" aria-hidden="true"><path d="M3 4h26l-4 7H14l-5 9zm10 23L24 8h12L23 30H11z" fill="currentColor" fill-rule="evenodd" stroke="none"/><path d="M18 28l8-14h7l-8 14z" fill="currentColor" stroke="none"/></svg>
+ <strong class="name">roboBase</strong><span class="version">3.0</span>
+ <span class="team">VT ROBOGRINDER</span><div class="push"></div>
+ <button id="help" class="icon" aria-label="操作说明" title="操作说明"><svg><use href="#helpIcon"/></svg></button>
+ <button id="export" class="outline"><svg><use href="#exportIcon"/></svg>导出</button>
+</div></header>
+<main class="container">
+ <div class="intro flex">
+  <div class="identity">
+   <div class="flex title"><h1>视觉回放</h1><span id="source"></span></div>
+   <div id="meta"></div>
+  </div>
+  <div class="push"></div>
+  <div class="flex options">
+   <button id="roi" title="旧版搜索区域 (R)" aria-pressed="false"><svg><use href="#cropIcon"/></svg>ROI</button>
+   <div class="modes flex">
+    <button id="split" aria-pressed="true"><svg><use href="#splitIcon"/></svg>分屏</button>
+    <button id="stack" aria-pressed="false"><svg><use href="#layersIcon"/></svg>叠加</button>
+   </div>
+  </div>
+ </div>
+ <section id="screens" aria-label="同一帧对比">
+  <article class="old">
+   <div class="strip flex"><i></i><h2>2020 经典算法</h2><span class="model">OpenCV</span><span class="push"></span><small id="oldTime"></small></div>
+   <div class="picture"><canvas id="left" aria-label="经典算法结果"></canvas>
+    <span class="flag" id="oldState"></span>
+   </div>
+  </article>
+  <article class="new">
+   <div class="strip flex"><i></i><h2>AI 视觉</h2><span class="model" id="model"></span><span class="push"></span><small id="newTime"></small></div>
+   <div class="picture"><canvas id="right" aria-label="神经网络结果"></canvas>
+    <span class="flag" id="newState"></span>
+   </div>
+  </article>
+ </section>
+ <section class="transport">
+  <div class="timeline">
+   <div class="rail old"><span>2020</span><canvas id="oldTrack"></canvas></div>
+   <div class="rail new"><span>AI</span><canvas id="newTrack"></canvas></div>
+   <div id="marker"></div>
+   <input type="range" id="seek" value="0" min="0" aria-label="选择帧">
+  </div>
+  <div class="controls flex">
+   <div class="playset flex">
+    <button id="prev" class="icon" aria-label="上一帧" title="上一帧 (←)"><svg><use href="#stepIcon"/></svg></button>
+    <button id="play" aria-label="播放" title="播放 / 暂停 (空格)"><svg><use href="#playIcon"/></svg></button>
+    <button id="next" class="icon" aria-label="下一帧" title="下一帧 (→)"><svg><use href="#stepIcon"/></svg></button>
+   </div>
+   <div class="position"><b id="at">00:00.00</b><span id="duration"></span><span id="frame"></span></div>
+   <div class="push"></div>
+   <button id="jump" title="跳到下一个只有一侧检出的帧 (D)"><svg><use href="#nextIcon"/></svg>下一差异帧</button>
+   <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+   <button id="loop" class="icon" title="循环播放" aria-label="循环播放" aria-pressed="true"><svg><use href="#repeatIcon"/></svg></button>
+  </div>
+ </section>
+ <nav id="chapters" class="flex" aria-label="演示场景" hidden>
+  <button><span>01</span>平稳移动</button>
+  <button><span>02</span>亮点干扰</button>
+  <button><span>03</span>短时遮挡</button>
+ </nav>
+ <section class="summary">
+  <div class="summaryhead flex"><h2>片段统计</h2><span id="count"></span><div class="push"></div><span>检出帧数不代表准确率</span></div>
+  <div class="numbers">
+   <div class="old"><span>2020 检出</span><b id="oldCount"></b><small id="oldP"></small></div>
+   <div class="new"><span>AI 检出</span><b id="newCount"></b><small id="newP"></small></div>
+   <div><span>仅一侧检出</span><b id="diffCount"></b><small id="details"></small></div>
+  </div>
+ </section>
+ <footer id="note"></footer>
+ <div id="error" role="alert" hidden></div>
+</main>
+<dialog id="modal">
+ <div class="flex"><h2 id="heading"></h2><div class="push"></div><button id="close" class="icon" aria-label="关闭"><svg><use href="#closeIcon"/></svg></button></div>
+ <section id="exportPanel">
+  <button id="pictureSave">当前帧 · 双屏 PNG</button>
+  <button id="csvSave">逐帧统计 · CSV</button>
+  <button id="jsonSave">检测坐标与耗时 · JSON</button>
+ </section>
+ <section id="helpPanel">
+  <p>两个画面来自同一次解码。橙色四边形是经典算法的四个角点，青色框与分数来自神经网络。开启 ROI 可查看旧算法当帧的搜索范围。</p>
+  <p>时间轴上亮色表示该帧有检出，灰色表示无检出。差异帧只比较两边是否检出，不判定位置是否正确。片段内的时间从零开始，源帧号从 0 起算。</p>
+  <p>耗时来自生成报告时的离线测量，包括各自的预处理和后处理，不含视频解码和页面绘制。P50 为中位数，P95 为第 95 百分位。</p>
+  <dl><dt>空格</dt><dd>播放或暂停</dd><dt>← / →</dt><dd>前后逐帧</dd><dt>D</dt><dd>下一差异帧</dd><dt>R</dt><dd>切换搜索区</dd><dt>V</dt><dd>切换显示方式</dd></dl>
+ </section>
+</dialog>

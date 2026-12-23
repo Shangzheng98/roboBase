@@ -1,5 +1,23 @@
 # roboBase · VT Robogrinder
 
+## 3.0 · 让两代视觉算法看同一帧
+
+左边是 2020 年比赛代码里的装甲板检测，右边是轻量卷积网络 PanelNet。打开回放，按 `R` 看旧算法当时搜索的范围，按 `D` 跳到只有一边检出的帧。
+
+![3.0 合成演示第 75 帧，左侧经典算法未检出，右侧 PanelNet 标出灯条对](studio/demo/comparison.jpg)
+
+上图来自合成演示。模型用合成灯条训练，得分不能代表实赛准确率。用下面的命令生成离线回放，浏览器打开 `roboBase3.html` 即可。运行时无需相机、串口或网络。
+
+```bash
+cmake -S studio -B build-studio -DCMAKE_BUILD_TYPE=Release
+cmake --build build-studio --parallel 2
+./build-studio/roboBase3
+```
+
+[安装依赖和回放自己的录像](studio/README.md) · [旧算法出处](studio/legacy/README.md) · [重新训练模型](studio/ai/README.md) · [接入其他 ONNX 模型](studio/import/README.md)
+
+## 当年的 roboBase
+
 这是 VT Robogrinder 参加 DJI RoboMaster 时写的 C++ 视觉程序。大恒相机负责采图，OpenCV 处理图像，STM32 通过串口与程序通信。
 
 2020 年 2 月 22 日凌晨 1 点 51 分，`jsz` 用[七行 printf](https://github.com/Shangzheng98/roboBase/blob/d2adc55250df89397fededcc37c762bde7a9e81a/RobotBase/main.cpp#L19-L25)给队名画了个框。那七行又回到了 [main.cpp](RobotBase/main.cpp)。编译后运行 `./build/RobotBase --welcome`，就能看到当年的启动画面。

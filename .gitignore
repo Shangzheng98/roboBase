@@ -3,3 +3,6 @@
 /.cache/
 /compile_commands.json
 *.user
+/roboBase3.html
+*.html.partial
+__pycache__/
