@@ -1,0 +1,104 @@
+:root{color-scheme:dark;--bg:#0a0e14;--panel:#121922;--edge:#26313e;--fg:#eaf0f6;--muted:#a0afc1;--dim:#73869c;--green:#5fe0c0;--amber:#ffb466;--blue:#79acff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:min(1180px,94vw);margin:auto}
+h1,h2,p{margin:0}
+h1{font-size:23px;letter-spacing:-.5px;font-weight:600}
+h2{font-size:15px;font-weight:600}
+button,select{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:none;border:0;border-radius:7px;color:var(--muted);font:inherit;font-size:13px;min-height:32px;padding:0 11px;white-space:nowrap;transition:background .14s}
+button:hover,select:hover{background:#202e3c;color:var(--fg)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue)}
+button[aria-pressed=true]{background:#1a3736;color:var(--green)}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;align-items:center}
+.grow{flex:1}
+header{border-bottom:1px solid var(--edge)}
+header .wrap{height:61px;gap:9px}
+.logo{color:var(--green);width:34px;height:31px}
+header strong{font:bold 24px/1 Arial,sans-serif;letter-spacing:-1px}
+.version,.team,.mono,nav b,.stat strong{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.version{font-size:11px;color:var(--green);border:1px solid #31554f;border-radius:5px;padding:1px 5px}
+.team{font-size:11px;color:var(--muted);border-left:1px solid var(--edge);padding-left:18px;margin-left:8px;letter-spacing:2px}
+#export{border:1px solid #324052;background:var(--panel);color:var(--fg);min-height:35px}
+.heading{margin:19px 0 14px;gap:12px}
+.badge{font-size:12px;color:#aeccf9;background:#1c2a3d;border:1px solid #2a3e55;border-radius:5px;padding:2px 8px}
+.mono,.strip span,.summary span,main p{font-size:12px;color:var(--muted)}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:13px}
+nav:has(button:only-child){grid-template-columns:1fr}
+nav button{height:39px;background:var(--panel);border:1px solid var(--edge);gap:10px}
+nav b{font-weight:500;color:var(--dim);font-size:11px}
+nav button[aria-pressed=true]{border-color:#346257}
+nav button[aria-pressed=true] b{color:var(--green)}
+#screens,.analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+section,dialog{background:var(--panel);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+.classic{--color:var(--amber)}.modern{--color:var(--green)}.ref{--color:var(--blue)}
+.strip{gap:9px;min-height:44px;padding:0 15px;white-space:nowrap}
+i{display:inline-block;width:8px;height:8px;background:var(--color);border-radius:2px}
+.strip output{color:var(--color);font-size:12px}
+canvas{display:block;width:100%;height:auto}
+#screens canvas,#plot{cursor:pointer}
+.transport{margin:10px 0 13px;padding:5px 14px 10px}
+#seek{display:block;margin:0;width:100%;accent-color:var(--green);cursor:pointer;height:22px}
+.bar{gap:13px;flex-wrap:wrap;margin-top:3px}
+.playset,.toggles{gap:4px}
+.playset button{width:34px;height:34px;padding:0}
+.playset svg{width:19px;height:19px}
+#play{background:var(--green);color:#0c2824;border-radius:50%}
+#speed{background:var(--panel);padding:0 5px}
+#time{color:var(--fg)}
+#jump{margin-right:5px;color:var(--fg)}
+.analysis{grid-template-columns: .86fr 1.14fr}
+.analysis .strip{min-height:43px;gap:5px;padding-right:12px}
+.analysis .strip button{font-size:12px;min-height:28px}
+.analysis canvas{height:194px}
+.legend,.summary{gap:15px;font-size:12px;color:var(--muted);margin:12px 0;flex-wrap:wrap}
+.legend{justify-content:center;row-gap:6px}
+.legend i{margin-right:6px}
+.summary{margin:20px 0 10px}
+.summary h2{color:var(--fg)}
+.stats{display:grid;grid-template-columns:repeat(7,1fr);padding:17px 0}
+.stat{padding:0 15px;border-right:1px solid var(--edge)}
+.stat:last-child{border:0}
+.stat span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat strong{display:block;font-size:16px;font-weight:500;color:var(--color);line-height:1.7;white-space:nowrap}
+.stat.first strong{font-size:13px;font-family:inherit;line-height:2.09}
+main p{margin:12px 0 30px}
+#error{padding:10px;color:var(--amber)}
+dialog{padding:20px;max-width:min(92vw,510px);max-height:85vh;overflow:auto;color:var(--fg)}
+dialog::backdrop{background:#030609bd}
+dialog p{margin-top:13px;color:#c7d3e0;font-size:13px;line-height:1.75}
+#save button{display:flex;justify-content:flex-start;background:#1b2735;margin-top:10px;width:100%;height:44px;color:var(--fg)}
+[hidden]{display:none!important}
+@media(max-width:960px){
+ .strip{padding:0 10px}.strip>span:not(.mono){display:none}.stat{padding:0 8px}.stat strong{font-size:14px}.stat.first strong{font-size:12px;line-height:1.98}
+ .analysis{grid-template-columns:1fr 1fr}nav button{gap:5px;padding:0 4px}
+}
+@media(max-width:740px){
+ header .wrap{height:54px;gap:6px}.team{display:none}header strong{font-size:21px}.logo{width:28px}
+ .heading{flex-wrap:wrap;gap:5px 10px;margin:12px 0}.heading h1{font-size:21px}
+ #spec{width:100%;font-size:11px}
+ nav{grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+ nav button{height:36px}
+ .analysis{grid-template-columns:minmax(0,1fr);gap:9px}
+ .bar{gap:7px;justify-content:space-between}.bar .grow{display:none}
+ .toggles{justify-content:space-between;flex:1 1 100%}.toggles button{padding:0 9px}
+ #screens{gap:6px}#screens .strip{flex-wrap:wrap;gap:0 6px;padding:7px 8px}
+ #screens h2{font-size:13px}#screens output{width:100%;font-size:11px}
+
+ .stats{grid-template-columns:repeat(3,1fr);gap:15px 0;padding:13px 0}
+ .stat:nth-child(3n+1){border:0}.stat{padding-left:12px}
+ .stat.first{display:none}.stat strong{font-size:15px}
+ .summary{gap:5px 10px}.legend{gap:5px 11px}.transport{padding:3px 9px 7px;margin:8px 0}
+ .analysis canvas{height:174px}
+ #guide,#export{padding:0 8px}
+}
+@media(max-width:440px){
+ .playset{gap:0}#time{font-size:11px}#face{font-size:11px}
+ header .wrap{gap:4px}#guide,#export{padding:0 6px}#guide{font-size:12px}.analysis .strip{padding:0 8px}
+ #screens .strip i{width:6px;height:6px}.toggles button{padding:0 6px}
+ .strip h2{font-size:14px}
+}
+@media(max-width:355px){
+ nav b,.logo{display:none}.playset button{width:29px}#speed{padding:0 2px}
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>roboBase 4.0 · 四面装甲实验室</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="start" viewBox="0 0 24 24"><path d="M7 4L20 12L7 20Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
+<symbol id="step" viewBox="0 0 24 24"><path d="M6 5L16 12L6 19ZM19 5V19"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M4 16V20H20V16"/></symbol>
+<symbol id="flip" viewBox="0 0 24 24"><path d="M3 8L11 4L19 8L11 12Z M3 12L11 16L19 12M3 16L11 20L19 16"/></symbol>
+</svg>
+<header><div class="wrap row">
+<svg class="logo" viewBox="0 0 44 36" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 4H26L21 10H12L18 19L31 4H41L18 32Z"/><path d="M27 29L39 15" stroke-width="5"/></svg>
+<strong>roboBase</strong><b class="version">4.0</b><span class="team">VT ROBOGRINDER</span>
+<div class="grow"></div><button id="guide" aria-label="读图说明">读图说明</button>
+<button id="export"><svg><use href="#file"/></svg>导出</button>
+</div></header>
+<main class="wrap">
+<div class="heading row"><h1>四面装甲实验室</h1><span class="badge">合成仿真</span><div class="grow"></div><span class="mono" id="spec"></span></div>
+<nav aria-label="仿真场景" id="scenes"></nav>
+<div id="screens">
+<section class="classic"><div class="row strip"><i></i><h2>2020 经典视觉</h2><span>OpenCV</span><div class="grow"></div><output id="oldStatus"></output></div>
+<canvas id="oldView" width="640" height="384" aria-label="原版检测四个角点"></canvas></section>
+<section class="modern"><div class="row strip"><i></i><h2>4.0 整车拟合</h2><span>PanelNet</span><div class="grow"></div><output id="newStatus"></output></div>
+<canvas id="newView" width="640" height="384" aria-label="神经网络候选与刚体拟合"></canvas></section>
+</div>
+<section class="transport">
+<input aria-label="回放帧号" id="seek" type="range" min="0" max="95" value="0" step="1">
+<div class="row bar">
+<div class="row playset">
+<button id="prev" aria-label="上一帧"><svg style="transform:scaleX(-1)"><use href="#step"/></svg></button>
+<button id="play" aria-label="播放"><svg><use href="#start"/></svg></button>
+<button id="next" aria-label="下一帧"><svg><use href="#step"/></svg></button>
+<select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div><span class="mono" id="time"></span><div class="grow"></div>
+<div class="row toggles"><button id="jump"><svg><use href="#flip"/></svg>下次换面</button><button aria-pressed="false" id="roi">ROI</button><button aria-pressed="false" id="boxes">候选框</button><button id="truth" aria-pressed="true">真值</button></div>
+</div>
+</section>
+<div class="analysis">
+<section><div class="row strip"><h2>俯视轨迹</h2><div class="grow"></div><span id="face" class="mono"></span></div>
+<canvas id="map" aria-label="从上方看车体、四个面与两种算法的轨迹"></canvas></section>
+<section><div class="row strip"><h2>逐帧误差</h2><div class="grow"></div><button id="dist" aria-pressed="true">车心 cm</button><button id="yaw" aria-pressed="false">朝向 °</button></div>
+<canvas id="plot" aria-label="两种算法的误差曲线，点击跳至对应帧"></canvas></section>
+</div>
+<div class="row legend">
+<span class="ref"><i></i>仿真真值</span><span class="classic"><i></i>2020</span><span class="modern"><i></i>4.0</span><span>空心点为插值</span><span>断线为缺测</span>
+</div>
+<div class="row summary"><h2>场景统计</h2><span id="observations"></span></div>
+<section class="stats" id="stats"></section>
+<p id="note"></p>
+<div id="error" role="alert" hidden></div>
+</main>
+<dialog id="modal"><div class="row"><h2 id="title">读图说明</h2><div class="grow"></div><button id="close" aria-label="关闭">✕</button></div>
+<div id="save">
+<button id="png">当前帧与轨迹图 · PNG</button>
+<button id="csv">逐帧误差与轨迹编号 · CSV</button>
+<button id="json">本场景的全部测量与真值 · JSON</button></div>
+<div id="help">
+<p>左边使用 2020 年装甲板检测器。为了能比较车心，额外用当年返回的四个外角点反算单板位姿。右边用 3.0 的 PanelNet 选候选区域，从像素提取灯条端点，联合拟合相邻可见面。候选框和最终拟合结果可能不同。</p>
+<p>俯视图每小格 20 cm，观察者在下方。蓝色高亮表示仿真中朝向相机且四个端点都未被遮挡的面。A–D 为仿真编号，T 为独立估计的车体轨迹编号。四面对称，角度差按 90° 取最小值，不能从单帧确定绝对板号。</p>
+<p>每帧一对一匹配，车心距离超过 30 cm 不计入误差。误差均值只计算匹配成功的车次，缺测会降低覆盖率。灰色竖线标出最正对观察者的面发生变化的时刻。关闭「真值」可隐藏画面和俯视图中的参考标记，误差仍按真值计算。</p>
+<p>两路独立关联 ID。4.0 使用前后帧平滑位置，只对两端都有观测且最多缺 12 帧的间隔做离线插值。直接观测率排除插值，覆盖率包含插值。换向恢复时间从第 48 帧算起，到连续 3 帧直接测量且车心误差 ≤ 5 cm、朝向误差 ≤ 5° 的最后一帧。</p>
+<p class="keys">空格 播放或暂停　← → 逐帧　F 下一次换面</p></div>
+</dialog>

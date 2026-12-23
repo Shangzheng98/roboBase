@@ -1,5 +1,23 @@
 # roboBase · VT Robogrinder
 
+## 4.0 · 四面装甲实验室
+
+当车体边旋转边平移，灯条会从画面的一侧移到另一侧。回放第 43 帧，左边能看到当年的 OpenCV 检测器跨面配对，右边能看到 PanelNet 和几何拟合如何用两块板估计同一个车心。
+
+![第 43 帧的双屏回放、俯视轨迹和车心误差](twin/comparison.jpg)
+
+从仓库根目录运行以下命令，用浏览器打开 `roboBase4.html`。需要 C++17、CMake、OpenCV 4.x 和 Python 3.9 以上。
+
+```bash
+cmake -S twin -B build-twin -DCMAKE_BUILD_TYPE=Release
+cmake --build build-twin --parallel 2
+python3 twin/lab.py
+```
+
+[自定义转速、场景及评分说明](twin/README.md) · [3.0 真实录像回放](studio/README.md)
+
+4.0 使用正交投影的合成场景，按 90° 对称性评分。短时缺测可以用前后帧插值，直接观测率单独列出。这里的误差不能代表真实比赛表现。
+
 ## 3.0 · 让两代视觉算法看同一帧
 
 左边是 2020 年比赛代码里的装甲板检测，右边是轻量卷积网络 PanelNet。打开回放，按 `R` 看旧算法当时搜索的范围，按 `D` 跳到只有一边检出的帧。
